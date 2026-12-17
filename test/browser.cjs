@@ -1,0 +1,136 @@
+const assert=require('node:assert/strict');
+const {readFile,mkdtemp,rm}=require('node:fs/promises');
+const {join,resolve}=require('node:path');
+const {tmpdir}=require('node:os');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('playwright');
+const axe=require('axe-core');
+const suite=async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox']});
+  const dir=await mkdtemp(join(tmpdir(),'atlas-browser-'));
+  const errors=[], http=[], a11y=[];
+  let checks=0, scans=0, layouts=0;
+  function eq(a,b,m){assert.deepEqual(a,b,m);checks++;}
+  function ok(x,m){assert.ok(x,m);checks++;}
+  const path=resolve(process.env.ATLAS_HTML||join(__dirname,'..','Reveal-Atlas.html'));
+  const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
+  const p=await context.newPage();
+  const track=q=>{
+    q.on('pageerror',e=>errors.push(String(e)));q.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+    q.on('request',r=>{if(r.url().startsWith('http'))http.push(r.url());});
+  };
+  track(p);
+  const pathURL=pathToFileURL(path).href;
+  const count=()=>p.locator('#ledgerCount').innerText();
+  const scan=async(name)=>{
+    const result=await p.evaluate(axe.source+';\n axe.run({runOnly:["wcag2a","wcag2aa","wcag21a","wcag21aa","best-practice"]})');
+    const issues=result.violations.map(x=>({id:x.id,nodes:x.nodes.map(y=>y.target)}));a11y.push({name,issues});scans++;
+    eq(issues,[],name+' accessibility');
+  };
+  const layout=async(width)=>{
+    await p.setViewportSize({width,height:820});
+    const rect=await p.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth, overflow:[...document.querySelectorAll('.mat-cell')].some(e=>e.scrollWidth>e.clientWidth+2)}));
+    ok(rect.scroll<=rect.width+1,'page overflow '+width);ok(!rect.overflow,'matrix cell overflow '+width);layouts++;
+  };
+  const text=async(sel,msg)=>ok((await p.locator(sel).innerText()).includes(msg),sel+' contains '+msg);
+  try{
+    await p.goto(pathURL);
+    eq(await p.title(),'Reveal Atlas · NFT metadata diff');
+    eq(await p.locator('#orbitTokens').locator('circle,rect').count(),34);
+    await text('#mapCaption','34 TOKENS');
+    eq(await count(),'34 TOKENS');
+    for(const [s,n] of [['changed',18],['added',2],['removed',2],['stable',12]]) {
+      eq(await p.locator('.metric[data-status="'+s+'"] strong').innerText(),String(n),s);
+      await p.locator('.metric[data-status="'+s+'"]').click();eq(await count(),n+' TOKENS');eq(await p.locator('.metric[aria-pressed="true"]').count(),1);
+      await p.locator('.metric[data-status="'+s+'"]').press('Enter');eq(await count(),'34 TOKENS');eq(await p.locator('.metric[aria-pressed="true"]').count(),0);
+    }
+    await scan('desktop demo');
+    const widths=[320,360,375,390,414,480,540,600,679,680,681,720,850,851,900,1024,1100,1280,1440,1920];
+    for(const width of widths)await layout(width);
+    await p.setViewportSize({width:390,height:850});await scan('mobile demo');
+    await p.setViewportSize({width:1440,height:1000});
+    const light=p.getByRole('button',{name:'Trait Light: changed, 10 tokens',exact:true});
+    await light.focus();await light.press('Space');
+    eq(await light.getAttribute('aria-pressed'),'true');
+    eq(await count(),'10 TOKENS');await text('#ledgerFilter','Trait Light');
+    await text('#mapCaption','10 OF 34');
+    for(const n of await p.locator('.token').all()) await n.getAttribute('data-id');
+    await p.locator('#query').fill('#103');eq(await count(),'1 TOKEN');
+    const t=p.locator('.token[data-id="103"]');await t.press('Enter');ok(await p.locator('#detail').isVisible());
+    await text('#detailKey','TOKEN #103');await text('#detailContents','Ultraviolet');await text('#detailContents','reveal-103');
+    await scan('token dialog');
+    await p.keyboard.press('Escape');ok(!(await p.locator('#detail').isVisible()));
+    ok(await t.evaluate(n=>n===document.activeElement),'native dialog restores token focus');
+    await p.locator('#clearAll').click();eq(await count(),'34 TOKENS');
+    await p.locator('#warningsOnly').check();eq(await count(),'2 TOKENS');
+    await p.locator('.token[data-id="119"]').click();await text('#detailContents','Repeated trait type');
+    await p.getByRole('button',{name:'Close token details'}).click();
+    await p.locator('#clearAll').click();
+    await p.locator('#tokensMore').click();eq(await p.locator('.token').count(),28);
+    await p.locator('#tokensMore').click();eq(await p.locator('.token').count(),34);
+    await p.locator('#scope').selectOption('Field');eq(await p.locator('#matrixCount').innerText(),'3 DIMENSIONS');
+    await p.locator('#scope').selectOption('Trait');eq(await p.locator('#matrixCount').innerText(),'6 DIMENSIONS');
+    await p.locator('#query').fill('no match here');eq(await count(),'0 TOKENS');await text('#tokens','No tokens');
+    await p.locator('#clearAll').click();
+    const dl=async()=>{
+      const wait=p.waitForEvent('download');
+      await p.locator('#export').click();
+      const d=await wait;eq(d.suggestedFilename(),'Reveal-Atlas-report.json');
+      const path=join(dir,'report.json');await d.saveAs(path);return JSON.parse(await readFile(path,'utf8'));
+    };
+    const report=await dl();
+    eq(report.schema,'reveal-atlas-report/v1');eq(report.totals,{changed:18,added:2,removed:2,stable:12});
+    const row=report.tokens.find(x=>x.id==='103');ok(row.fields.some(f=>f.name==='Orbit'&&f.status==='changed'));ok(!row.fields.some(f=>f.status==='stable'));
+    await p.locator('#help').click();await text('#guide','marketplace convention');await scan('field guide');await p.keyboard.press('Escape');
+    await p.locator('#load').click();ok(await p.locator('#loader').isVisible());await scan('desktop editor');
+    await p.setViewportSize({width:320,height:680});await scan('mobile editor');
+    await p.setViewportSize({width:1440,height:1000});
+    await p.locator('#before').fill('[{"id":"1"},{"id":"0x01"}]');await p.locator('#after').fill('[]');await p.locator('#apply').click();
+    await text('#inputError','Duplicate token ID #1');eq(await p.locator('#before').getAttribute('aria-invalid'),'true');
+    await p.locator('#before').fill('[{"id":"1","name":"untouched"}]');await p.locator('#after').fill('{');await p.locator('#apply').click();await text('#inputError','After: Invalid JSON');
+    await p.locator('#fillDemo').click();await p.locator('#apply').click();eq(await count(),'34 TOKENS');
+    await p.locator('#load').click();
+    const id='115792089237316195423570985008687907853269984665640564039457584007913129639935';
+    const hex='0x'+'f'.repeat(64);
+    const malicious='<img src="https://example.invalid/p.png" onerror="document.body.dataset.attack=1">';
+    const master=Array.from({length:15},(_,i)=>'"field '+i+'":'+(i+10)).join(',');
+    const before='[{"id":'+id+',"metadata":{"name":"Before","amount":9007199254740992,'+master+'}}]';
+    const after='{"'+hex+'":{"name":'+JSON.stringify(malicious)+',"amount":9007199254740993,"image":"https://example.invalid/thing",'+master+'}}';
+    await p.locator('#beforeFile').setInputFiles({name:'prefix-before.json',mimeType:'application/json',buffer:Buffer.from(before)});
+    await p.locator('#afterFile').setInputFiles({name:'prefix-after.json',mimeType:'application/json',buffer:Buffer.from(after)});
+    await p.waitForFunction(arg=>document.getElementById('after').value===arg,after);
+    await p.locator('#apply').click();
+    await text('#beforeName','prefix-before.json');await text('#afterName','prefix-after.json');eq(await count(),'1 TOKEN');
+    eq(await p.locator('#sampleBadge').innerText(),'LOCAL SNAPSHOTS');
+    await text('#tokens',malicious);
+    ok(!(await p.locator('#tokens img').count()));
+    eq(await p.locator('#matrix button').count(),40);
+    await p.locator('#clearAll').count();
+    await p.locator('#matrixMore').click();eq(await p.locator('#matrix button').count(),72);
+    await p.locator('#query').fill(hex);eq(await count(),'1 TOKEN');
+    await p.locator('.token').click();await text('#detailKey',id);
+    await text('#detailContents','9007199254740992');await text('#detailContents','9007199254740993');
+    await text('#detailContents',JSON.stringify(malicious));
+    ok(!(await p.locator('#detail img').count()));
+    await p.keyboard.press('Escape');
+    const custom=await dl();
+    eq(custom.tokens[0].id,id);eq(custom.tokens[0].name,malicious);
+    eq(custom.tokens[0].fields.find(f=>f.name==='amount').after,'9007199254740993');
+    await p.locator('#query').clear();
+    for(const width of [320,390,600,680,768,1280])await layout(width);
+    await scan('custom comparison');
+    await p.locator('#load').click();await p.locator('#before').fill('[]');await p.locator('#after').fill('[]');await p.locator('#apply').click();
+    eq(await count(),'0 TOKENS');await text('#matrix','No metadata fields');await text('#mapCaption','0 TOKENS');
+    const empty=await dl();eq(empty.tokens.length,0);
+    const touch=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const m=await touch.newPage();track(m);await m.goto(pathURL);
+    await m.getByRole('button',{name:'Trait Light: changed, 10 tokens',exact:true}).tap();
+    eq(await m.locator('#ledgerCount').innerText(),'10 TOKENS');
+    await m.locator('.token').first().tap();ok(await m.locator('#detail').isVisible());
+    await m.getByRole('button',{name:'Close token details'}).tap();
+    eq(http,[],'zero outgoing HTTP');eq(errors,[],'no runtime errors');
+    console.log(JSON.stringify({checks,scans,layouts,requests:http.length,errors:errors.length},null,2));
+  }catch(e){console.error({checks,scans,layouts,a11y,errors,http});throw e;}
+  finally{await browser.close();await rm(dir,{recursive:true,force:true});}
+};
+suite().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Offline NFT metadata diff for ERC-721 and ERC-1155 collections. Compare two JSON snapshots, inspect trait drift, and export a local review report.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NS9qLLMVNDAs3dk48VMYWa/CsLPEZHBfkNMWhJUPROY='; style-src 'sha256-y9lxcSJu+lh7AnjVmokf9Ul1ABtweOVQeEADedjmLZI='; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Reveal Atlas · NFT metadata diff</title>
+<style>:root{color-scheme:dark;--bg:#15141a;--surface:#1d1b24;--line:#3a3546;--ink:#f4edf8;--muted:#bbb1c6;--quiet:#a9a1b5;--gold:#f2d396;--purple:#d0b7ff;--mint:#b0e5c8;--rose:#f0aea6;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box}html{min-width:0}body{margin:0;background:radial-gradient(ellipse at 71% 6%,#2b2236 0%,transparent 41%),var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}a{color:inherit}::selection{background:#a78bd7;color:#17101f}:focus-visible{outline:2px solid #f4d397;outline-offset:3px}.visually-hidden,.skip:not(:focus){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.skip:focus{position:fixed;top:5px;left:6px;z-index:5;background:#fff1d7;color:#1b1722;padding:10px}.top{border-bottom:1px solid var(--line);background:#17141b}.top-inner,main{width:min(1256px,100% - 76px);margin-inline:auto}.top-inner{height:67px;display:flex;align-items:center;gap:24px}.brand{display:inline-flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-weight:780;font-size:17px;letter-spacing:-.035em;white-space:nowrap}.brand-icon{color:var(--gold);width:37px;height:37px;display:grid;place-items:center;background:#25212c;border:1px solid #403750;border-radius:9px}.brand-alt{color:var(--gold);margin-left:.13em}.brand small,.local,.source-end>span,.eyebrow,.display-label,.display-caption,.mono,.foot,.panel-side{font-family:var(--mono);letter-spacing:.08em}.brand small,.local,.panel-side{font-size:11px;color:var(--quiet)}.local{display:flex;gap:8px;align-items:center;margin-left:auto}.local>span{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 13px #abfbb58a}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 13px;border-radius:8px;border:1px solid transparent;min-height:42px;max-width:100%;font-weight:680;white-space:normal;text-align:center}.ghost{background:transparent;color:var(--muted);border-color:var(--line)}.ghost:hover,.secondary:hover{background:#302938;color:var(--ink);border-color:#6d5a82}.secondary{background:#211c29;color:var(--ink);border-color:#51465e}.primary{background:var(--gold);color:#2b211f;border-color:var(--gold)}.primary:hover{background:#ffe5ad;border-color:#ffe5ad}.button span{font-size:1.16em}.hero{padding:45px 0 33px;display:grid;grid-template-columns:1.05fr 1fr;gap:39px;align-items:center}.hero-copy{max-width:535px}.eyebrow{color:var(--gold);font-size:11px;font-weight:720;margin:0}.hero .eyebrow>span{margin-right:3px}h1,h2,h3,p{overflow-wrap:anywhere}h1{font:65px/.97 Georgia,"Times New Roman",serif;letter-spacing:-.066em;margin:13px 0 16px}h1 em{color:var(--gold);font-weight:400}h2{font:29px/1.12 Georgia,"Times New Roman",serif;letter-spacing:-.034em;margin:5px 0 0}h3{margin:0 0 7px;font-size:15px}.intro{color:var(--muted);max-width:42ch;margin:0 0 18px;font-size:15px}.hero-actions,.dialog-actions{display:flex;gap:9px;flex-wrap:wrap}.hero-display{height:255px;position:relative;overflow:hidden;border:1px solid #554660;border-radius:12px;background:#211c2a}.display-label,.display-caption{position:absolute;font-size:10px;color:var(--muted);background:#211c2a;padding:3px 8px;border:1px solid #494055;border-radius:3px}.display-label{top:12px;left:12px}.display-caption{bottom:12px;right:12px}.display-caption b{color:var(--gold)}.display-caption i{color:var(--mint)}
+.source-bar{min-height:66px;background:#1d1924;border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;gap:20px;padding:10px 13px}.source-chip{display:flex;min-width:0;gap:9px;align-items:center}.source-chip div{min-width:0}.source-chip strong,.source-chip small{display:block;overflow-wrap:anywhere}.source-chip strong{font-size:13px;font-weight:640}.source-chip small{color:var(--muted);font-size:11px}.mono{background:#35293a;border:1px solid #58475e;color:var(--gold);padding:6px;font-size:10px;border-radius:5px}.source-arrow,.source-end>span{color:var(--muted)}.source-end{margin-left:auto;display:flex;align-items:center;gap:13px}.source-end>span{font-size:10px;text-transform:uppercase}.source-end .button{min-height:36px;padding:6px 10px;font-size:12px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0 18px}.metric{padding:12px 14px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}.metric:hover,.metric[aria-pressed=true]{border-color:var(--tone,var(--gold));background:#282132}.metric strong{font-weight:730;color:var(--tone,var(--gold));font-size:24px;font-variant-numeric:tabular-nums;line-height:1.08;display:block;margin:3px 0}.metric-name{font-weight:680;display:flex;align-items:center;gap:6px}.metric-name i{font-style:normal;color:var(--tone,var(--gold))}.metric small{color:var(--muted);display:block;font-size:11px;line-height:1.25;overflow-wrap:anywhere}[data-status=changed]{--tone:var(--gold)}[data-status=added]{--tone:var(--mint)}[data-status=removed]{--tone:var(--rose)}[data-status=stable]{--tone:var(--purple)}
+.workbench{display:grid;grid-template-columns:1.15fr 1fr;gap:15px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:11px;min-width:0;padding:17px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-side{display:flex;align-items:center;gap:10px;text-transform:uppercase;text-align:right;color:var(--muted)}.panel-dot{font-size:23px;color:var(--gold)}.panel-copy{margin:6px 0 10px;color:var(--muted);font-size:13px}.matrix-toolbar,.filter-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.field{max-width:100%;background:#18151e;border:1px solid #615373;border-radius:6px;padding:7px 9px;min-height:38px;color:var(--ink)}.text-button{min-height:34px;color:var(--gold);background:transparent;border:1px solid transparent;font-weight:630;font-size:12px;border-radius:5px;padding:4px 7px}.text-button:hover{border-color:#625570}.more{margin-top:6px}.matrix-scroll{margin-top:6px}.matrix-grid{display:grid;grid-template-columns:minmax(80px,1.45fr) repeat(4,minmax(34px,1fr));align-items:stretch;gap:4px;margin:4px 0}.mat-label{min-width:0;align-self:center;overflow-wrap:anywhere;color:var(--ink);font-size:13px}.mat-label small{font-size:9px;color:var(--muted);display:block;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}.mat-col{color:var(--tone,var(--muted));font-size:10px;text-align:center;line-height:1.2;align-self:end;padding:5px 1px}.mat-col abbr{text-decoration:none}.mat-cell{font:660 13px var(--mono);min-width:0;min-height:34px;position:relative;isolation:isolate;border-radius:5px;background:#251f2e;color:var(--ink);border:1px solid #45394f;text-align:center;overflow:hidden;padding:1px 2px}.mat-cell[aria-pressed=true],.mat-cell:hover{border-color:var(--tone);color:var(--tone)}.mat-cell:focus-visible{z-index:1}.mat-cell:disabled{opacity:1;color:#a098ae;border-color:#3b3244}.mat-cell meter{appearance:none;position:absolute;inset:auto 3px 3px;width:calc(100% - 6px);height:3px;visibility:hidden}.mat-cell meter::-webkit-meter-bar{visibility:visible;background:transparent;border:0;height:3px}.mat-cell meter::-webkit-meter-optimum-value{background:var(--tone);border-radius:3px}.mat-cell meter::-moz-meter-bar{background:var(--tone);visibility:visible}.mat-cell meter[hidden]{display:none}.search{display:block;width:100%;margin:11px 0 5px}.search::placeholder,textarea::placeholder{color:#aaa1b6}.check{min-height:34px;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.check input{accent-color:var(--gold);width:15px;height:15px}.applied{margin:0;color:var(--gold);font-size:12px;overflow-wrap:anywhere}.applied:not(:empty){margin-bottom:5px}.tokens{display:grid;gap:5px}.token{min-width:0;display:grid;grid-template-columns:minmax(42px,auto) minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;text-align:left;background:#211c29;border:1px solid #45394f;border-radius:6px;color:var(--ink);padding:6px 8px;min-height:41px}.token:hover{border-color:var(--tone,var(--gold));background:#2d2536}.token-id{font:650 11px var(--mono);color:var(--muted);overflow-wrap:anywhere;max-width:14ch}.token-name{min-width:0;overflow-wrap:anywhere;line-height:1.24;font-weight:640}.token-state{font:660 10px var(--mono);text-transform:uppercase;color:var(--tone);white-space:nowrap}.warn{font-size:10px;color:#f1c690;display:block}.empty{color:var(--muted);padding:9px 1px}.foot{margin:20px 0 15px;padding-top:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+dialog{width:min(790px,100% - 28px);color:var(--ink);background:#211c29;border:1px solid #74648a;border-radius:13px;max-height:calc(100% - 28px);padding:19px;overflow:auto}dialog::backdrop{background:#130d1bd9}.dialog-head{display:flex;align-items:start;justify-content:space-between;gap:10px}.close{font-size:21px;line-height:1;min-height:38px;min-width:38px;padding:4px}.input-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.input-pair label{display:block;font-weight:700;margin-block:5px}.file{display:block;font-size:12px;width:100%;margin-bottom:7px}.file::file-selector-button{background:#362946;color:var(--ink);border:1px solid #68567c;border-radius:5px;padding:6px 8px;cursor:pointer;margin-right:7px}.input-pair textarea{display:block;padding:8px;border:1px solid #615373;background:#18151e;color:var(--ink);width:100%;min-height:145px;resize:vertical;border-radius:7px;font:12px/1.48 var(--mono)}.input-pair small{color:var(--muted);overflow-wrap:anywhere}.dialog-actions{justify-content:flex-end;margin-top:12px}.input-error{color:#ffb9af;margin:9px 0;border-left:2px solid currentColor;padding:4px 7px;overflow-wrap:anywhere}.detail-summary{color:var(--muted);margin:7px 0}.detail-card{margin:8px 0;background:#191620;border:1px solid var(--line);border-radius:7px;padding:9px}.detail-card strong{color:var(--tone,var(--gold))}.field-status{font:660 10px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--tone,var(--gold));display:block}.values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.values>div{min-width:0}.values small{color:var(--muted);display:block}.detail-card pre{font:12px/1.4 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--ink)}.warnlist{color:var(--gold);padding-left:18px;overflow-wrap:anywhere}
+@media(max-width:850px){.top-inner,main{width:min(100% - 36px,1256px)}.hero{gap:21px}.hero-display{height:230px}.hero h1{font-size:52px}.panel{padding:12px}.source-bar{gap:12px}}
+@media(max-width:680px){.top-inner,main{width:calc(100% - 26px)}.top-inner{gap:12px;height:58px}.local{display:none}.top .ghost{margin-inline-start:auto;font-size:12px;padding:6px 9px;min-height:35px}.hero{grid-template-columns:1fr;gap:14px;padding:23px 0 17px}.hero h1{font-size:clamp(40px,9.8vw,62px)}.hero-display{height:144px}.display-label,.display-caption{font-size:8px;top:auto;left:auto}.display-label{top:6px;left:6px}.display-caption{right:6px;bottom:6px}.hero-display svg{opacity:.87}.workbench{grid-template-columns:1fr}.source-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}.source-end{grid-column:1/-1;justify-self:end;margin:0}.summary{gap:6px}.metric{padding:8px 6px}.metric-name{gap:3px;font-size:11px}.metric strong{font-size:22px}.metric small{display:none}.input-pair{grid-template-columns:1fr}.input-pair textarea{min-height:102px}}
+@media(max-width:365px){.brand small{display:none}.brand-icon{width:30px;height:30px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.token{gap:5px}.mat-label{font-size:11px}.mat-col{font-size:9px}.matrix-grid{grid-template-columns:minmax(62px,1.28fr) repeat(4,minmax(29px,1fr))}}
+</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to comparison</a>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="#main"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="24" height="24"><path d="M14 2 25 8v12l-11 6L3 20V8Z M3 8l11 6 11-6 M14 14v12 M8 5l11 6v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Reveal<span class="brand-alt">Atlas</span><small> / 01</small></span></a>
+  <span class="local"><span aria-hidden="true"></span> OFFLINE WORKBENCH</span>
+  <button id="help" class="button ghost" type="button">How it works</button>
+</div></header>
+<main id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span aria-hidden="true">✦</span> NFT METADATA DIFF</p>
+      <h1 id="title">See what the<br><em>reveal changed.</em></h1>
+      <p class="intro">Compare two NFT metadata snapshots before a reveal or migration. Trace changes to the exact token. Nothing leaves your browser.</p>
+      <div class="hero-actions"><button id="load" type="button" class="button primary"><span aria-hidden="true">⇄</span> Load snapshots</button><button id="demo" type="button" class="button secondary">Load demo</button></div>
+    </div>
+    <div class="hero-display" aria-hidden="true">
+      <span class="display-label">FIG. 01 / CHANGE SIGNATURE</span>
+      <svg viewBox="0 0 510 256" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+        <defs>
+          <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" stroke="#ffffff" opacity=".1" fill="none"/></pattern>
+          <radialGradient id="glow"><stop stop-color="#c69cff" stop-opacity=".19"/><stop offset="1" stop-color="#c69cff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="510" height="256" fill="url(#grid)"/><ellipse cx="270" cy="130" rx="220" ry="145" fill="url(#glow)"/>
+        <g fill="none" stroke="#b9afe0" stroke-opacity=".32"><ellipse cx="253" cy="129" rx="175" ry="83" transform="rotate(-19 253 129)"/><ellipse cx="253" cy="129" rx="175" ry="83" transform="rotate(16 253 129)"/><ellipse cx="253" cy="129" rx="115" ry="68" transform="rotate(-30 253 129)"/><path d="M36 129h434M253 29v199" stroke-dasharray="3 8"/></g>
+        <g stroke="#fff3cd" stroke-width="1.2" fill="#e6c692" opacity=".95"><path d="m252 54 66 38v76l-66 38-66-38V92Z" fill="#29243b"/><path d="M252 54v76l66 38M252 130l-66 38M186 92l66 38 66-38M252 130v76" fill="none"/><path d="m252 54 66 38-66 38-66-38Z" fill="#f3ce88" opacity=".2"/></g>
+        <g id="orbitTokens"></g><circle cx="253" cy="130" r="4" fill="#c7f1d9"/>
+      </svg>
+      <span class="display-caption" id="mapCaption"><b>01</b> SNAPSHOT &nbsp; <i>→</i> &nbsp; <b>02</b> REVEAL</span>
+    </div>
+  </section>
+  <section class="source-bar" aria-label="Current comparison">
+    <div class="source-chip"><span class="mono">01</span><div><strong id="beforeName">Before snapshot</strong><small id="beforeCount"></small></div></div>
+    <span class="source-arrow" aria-hidden="true">→</span>
+    <div class="source-chip"><span class="mono">02</span><div><strong id="afterName">After snapshot</strong><small id="afterCount"></small></div></div>
+    <div class="source-end"><span id="sampleBadge">Sample data</span><button id="export" class="button secondary" type="button"><span aria-hidden="true">↓</span> Export JSON</button></div>
+  </section>
+  <p id="notice" class="visually-hidden" role="status"></p>
+  <section class="summary" aria-label="Filter by token outcome" id="summary"></section>
+  <div class="workbench">
+    <section class="panel matrix-panel" aria-labelledby="matrixHeading">
+      <div class="panel-head"><div><p class="eyebrow">01 / MAP</p><h2 id="matrixHeading">Drift matrix</h2></div><div class="panel-side"><span id="matrixCount"></span><span class="panel-dot" aria-hidden="true">✧</span></div></div>
+      <p class="panel-copy">Pick a cell to find the tokens behind it.</p>
+      <div class="matrix-toolbar"><label for="scope" class="visually-hidden">Matrix dimensions</label><select id="scope" class="field"><option value="all">Traits and fields</option><option value="Trait">Traits only</option><option value="Field">Fields only</option></select><button id="clearMatrix" type="button" class="text-button" hidden>Clear selection</button></div>
+      <div id="matrix"></div>
+      <button type="button" class="text-button more" id="matrixMore" hidden>Show more dimensions</button>
+    </section>
+    <section class="panel ledger" aria-labelledby="ledgerHeading">
+      <div class="panel-head"><div><p class="eyebrow">02 / TRACE</p><h2 id="ledgerHeading">Token ledger</h2></div><span id="ledgerCount" class="panel-side"></span></div>
+      <label class="visually-hidden" for="query">Find token ID or name</label>
+      <input id="query" class="field search" type="search" placeholder="Find token ID or name" autocomplete="off">
+      <div class="filter-line"><label class="check"><input id="warningsOnly" type="checkbox"> Warnings only</label><button type="button" id="clearAll" class="text-button" hidden>Reset filters</button></div>
+      <p id="ledgerFilter" class="applied"></p>
+      <div id="tokens" class="tokens"></div>
+      <button id="tokensMore" type="button" class="text-button more" hidden>Show more tokens</button>
+    </section>
+  </div>
+  <footer class="foot"><span>REVEAL ATLAS 1.0 &nbsp; / &nbsp; LOCAL BY DESIGN</span><span>No wallet · No media requests · No chain verification</span></footer>
+</main>
+<dialog id="loader" aria-labelledby="loader-title">
+  <div class="dialog-head"><div><span class="eyebrow">SNAPSHOT INPUT</span><h2 id="loader-title">Compare your snapshots</h2></div><button type="button" class="button ghost close" data-close="loader" aria-label="Close snapshot editor">×</button></div>
+  <p>Choose a JSON file or paste JSON for each side. Token IDs can be decimal or <code>0x</code>-prefixed hexadecimal. Maximum: 2,000 tokens and 4 MiB per snapshot.</p>
+  <div class="input-pair">
+    <section><label for="before">Before JSON</label><input class="file" id="beforeFile" type="file" accept=".json,application/json" aria-label="Choose before JSON file"><textarea id="before" placeholder='[{"id":"1","name":"Specimen #1","attributes":[]}]' spellcheck="false"></textarea><small id="beforeLabel"></small></section>
+    <section><label for="after">After JSON</label><input class="file" id="afterFile" type="file" accept=".json,application/json" aria-label="Choose after JSON file"><textarea id="after" placeholder='[{"id":"1","name":"Revealed #1","attributes":[]}]' spellcheck="false"></textarea><small id="afterLabel"></small></section>
+  </div>
+  <p id="inputError" class="input-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="fillDemo" type="button" class="button secondary">Use demo JSON</button><button id="apply" type="button" class="button primary">Compare snapshots</button></div>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-head"><div><span id="detailKey" class="eyebrow"></span><h2 id="detail-title">Token comparison</h2></div><button type="button" class="button ghost close" data-close="detail" aria-label="Close token details">×</button></div>
+  <div id="detailContents"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="dialog-head"><div><span class="eyebrow">FIELD GUIDE</span><h2 id="guide-title">How Reveal Atlas compares</h2></div><button type="button" class="button ghost close" data-close="guide" aria-label="Close field guide">×</button></div>
+  <p>Supply two JSON snapshots of the <strong>same collection</strong>. IDs are matched exactly as uint256 integers. You can use an array of objects containing <code>id</code> or <code>tokenId</code>, wrap that array in <code>{"tokens":[…]}</code>, or use an object keyed by token ID.</p>
+  <p>The <strong>Drift matrix</strong> groups property and trait changes. Reordering named traits or JSON keys is not a change; values, types and repeated trait entries are compared. Duplicate token IDs and duplicate JSON keys stop comparison.</p>
+  <p>ERC‑721 metadata describes <code>name</code>, <code>description</code> and <code>image</code> in an optional metadata extension. ERC‑1155 has its own URI and metadata schema, with <code>{id}</code> substitution if applicable. <code>attributes</code> is treated as a marketplace convention, not an ERC requirement. URI strings are compared, never resolved. This is not schema certification or on-chain verification.</p>
+  <p><strong>Export JSON</strong> creates a full change report containing token names, metadata values and warning details. Review it before sharing; the app never sends the report.</p>
+</dialog>
+<script>/* Bounded, lossless JSON and metadata comparison. Browser / Node, no dependencies. */
+const MB = 1024 * 1024, MAX_BYTES = 4 * MB, MAX_TOKENS = 2000;
+const MAX_ID = (1n << 256n) - 1n;
+const own = (o,k) => Object.hasOwn(o,k);
+const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+const str = JSON.stringify;
+class RawNum {
+  constructor(raw) {
+    const [, sign, int, frac = '', exp = '0'] = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(raw);
+    if (raw.length > 256 || exp.length > 9) throw Error('Numeric literal exceeds the supported size.');
+    const leading = (int + frac).replace(/^0+/, '');
+    const digits = leading.replace(/0+$/, '');
+    this.raw = raw;
+    this.key = digits ? sign + digits + 'e' + (Number(exp) - frac.length + leading.length - digits.length) : '0';
+    Object.freeze(this);
+  }
+}
+const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof RawNum);
+function parse(source) {
+  if (typeof source !== 'string' || new TextEncoder().encode(source).length > MAX_BYTES)
+    throw Error('Snapshot exceeds the 4 MiB limit.');
+  let p=0,nodes=0;
+  const num = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  const ws = /[\r\n\t ]*/y;
+  const skip=()=> { ws.lastIndex=p;ws.exec(source);p=ws.lastIndex; };
+  const fail=()=> { throw Error('Invalid JSON near character '+(p+1)+'.'); };
+  function string() {
+    const a=p++;
+    while (p<source.length) {
+      const ch=source[p++];
+      if (ch==='\\') { p++; continue; }
+      if (ch==='"') {
+        try { return JSON.parse(source.slice(a,p)); } catch { return fail(); }
+      }
+    }
+    return fail();
+  }
+  function value(depth=0) {
+    if (depth>45 || ++nodes>160000) throw Error('Snapshot is too deeply nested or complex.');
+    skip();
+    const ch=source[p];
+    if(ch==='"') return string();
+    if(ch==='{' || ch==='[') {
+      const object=ch==='{', close=object?'}':']', out=object?Object.create(null):[];
+      p++;skip();
+      if(source[p]===close){p++;return out;}
+      for(;;){
+        if(object){
+          if(source[p]!=='"')return fail();
+          const key=string();skip();
+          if(own(out,key))throw Error('Duplicate JSON key near character '+(p+1)+'.');
+          if(source[p++]!==':')return fail();
+          out[key]=value(depth+1);
+        } else out.push(value(depth+1));
+        skip();
+        if(source[p]===close){p++;return out;}
+        if(source[p++]!==',')return fail();
+        skip();
+      }
+    }
+    for(const [lit,v] of [['true',true],['false',false],['null',null]]) {
+      if(source.startsWith(lit,p)){p+=lit.length;return v;}
+    }
+    num.lastIndex = p;
+    const match=num.exec(source);
+    if(!match)return fail();
+    p=num.lastIndex;
+    return new RawNum(match[0]);
+  }
+  const out=value();skip();if(p!==source.length)return fail();
+  return out;
+}
+function uid(v) {
+  if(v instanceof RawNum) v=v.raw;
+  if(typeof v!=='string'||v.length>100||!/^(?:[0-9]+|0x[0-9a-f]+)$/i.test(v))throw Error('A token ID must be an unsigned decimal integer or a 0x-prefixed hex integer.');
+  const id=BigInt(v);
+  if(id>MAX_ID)throw Error('A token ID exceeds uint256.');
+  return id.toString();
+}
+function printable(v) {
+  if(v instanceof RawNum)return v.raw;
+  if(Array.isArray(v))return '['+v.map(printable).join(',')+']';
+  if(obj(v))return '{'+Object.keys(v).sort(cmp).map(k=>str(k)+':'+printable(v[k])).join(',')+'}';
+  return str(v);
+}
+function canonical(v) {
+  if(v instanceof RawNum)return '#'+v.key;
+  if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';
+  if(obj(v))return '{'+Object.keys(v).sort(cmp).map(k=>str(k)+':'+canonical(v[k])).join(',')+'}';
+  return str(v);
+}
+const traitKey = name => 'T:'+ name;
+const fieldKey = name => 'F:'+ name;
+function summarize(meta) {
+  const dimensions=new Map(), warnings=[];
+  for(const k of Object.keys(meta)) if(k!=='attributes') dimensions.set(fieldKey(k),{key:canonical(meta[k]), display:printable(meta[k])});
+  const attrs=meta.attributes;
+  if (attrs !== undefined) {
+    if(!Array.isArray(attrs)) {
+      warnings.push('Attributes is not an array.');
+      dimensions.set(fieldKey('attributes'),{key:canonical(attrs),display:printable(attrs)});
+    } else {
+      const traits=new Map(), invalid=[];
+      for(const a of attrs){
+        if(!obj(a)||typeof a.trait_type!=='string'||!a.trait_type.trim()||!own(a,'value')){
+          invalid.push(a);continue;
+        }
+        if(!traits.has(a.trait_type))traits.set(a.trait_type,[]);
+        traits.get(a.trait_type).push(a);
+      }
+      for(const [k,list] of traits) {
+        if(list.length>1) warnings.push('Repeated trait type: '+k);
+        const full=list.map(canonical).sort(cmp);
+        const values=list.map(a=>{
+          const keys=Object.keys(a).filter(x=>x!=='trait_type'&&x!=='value').sort(cmp);
+          return printable(a.value)+(keys.length ? ' ('+keys.map(x=>x+'='+printable(a[x])).join(', ')+')' : '');
+        }).sort(cmp);
+        dimensions.set(traitKey(k),{key:str(full),display:values.join(' · ')});
+      }
+      if(invalid.length) {
+        warnings.push(invalid.length+' attribute '+(invalid.length===1?'entry is':'entries are')+' missing a named trait or value.');
+        dimensions.set(fieldKey('attributes'),{key:str(invalid.map(canonical).sort(cmp)),display:invalid.map(printable).join(' · ')});
+      }
+    }
+  }
+  for(const k of ['name','description','image']) if(own(meta,k)&&typeof meta[k]!=='string') warnings.push(k+' is not a string.');
+  if (!dimensions.size) warnings.push('No comparable metadata fields.');
+  return {dimensions, warnings};
+}
+function snapshot(source) {
+  let data=parse(source.replace(/^\uFEFF/,''));
+  if(obj(data)&&own(data,'tokens'))data=data.tokens;
+  if(!Array.isArray(data)&&!obj(data))throw Error('Use a token array, { "tokens": [...] }, or an object keyed by token ID.');
+  if((Array.isArray(data)?data.length:Object.keys(data).length)>MAX_TOKENS)throw Error('Each snapshot can contain at most 2,000 tokens.');
+  const items=new Map();
+  const entries=Array.isArray(data)?data.map((v,i)=>[i,v]):Object.entries(data);
+  for(const [i,v] of entries){
+    let id,meta;
+    if(Array.isArray(data)){
+      if(!obj(v)||(!own(v,'id')&&!own(v,'tokenId')))throw Error('Token row '+(i+1)+' must contain id or tokenId.');
+      id=uid(own(v,'id')?v.id:v.tokenId);
+      if(own(v,'tokenId')&&own(v,'id')&&uid(v.tokenId)!==id)throw Error('Conflicting token IDs on row '+(i+1)+'.');
+      if(own(v,'metadata'))meta=v.metadata;
+      else meta=Object.fromEntries(Object.entries(v).filter(([k])=>!['id','tokenId'].includes(k)));
+    }else{ id=uid(i);meta=v; }
+    if(!obj(meta))throw Error('Metadata for token '+id+' must be a JSON object.');
+    if(items.has(id))throw Error('Duplicate token ID #'+id+'. No comparison was made.');
+    items.set(id,{id,name:typeof meta.name==='string'?meta.name:'',...summarize(meta)});
+  }
+  return items;
+}
+const formatKeys = id => ({name:id.slice(2),kind:id.startsWith('T:')?'Trait':'Field'});
+const zero = () => ({changed:0,added:0,removed:0,stable:0});
+function compare(before,after) {
+  const sides=[before,after].map((x,i)=>{try{return snapshot(x);}catch(e){throw Error((i?'After':'Before')+': '+e.message);}});
+  const [a,b]=sides, ids=[...new Set([...a.keys(),...b.keys()])].sort((x,y)=>cmp(x.length,y.length)||cmp(x,y));
+  const totals=zero(),matrix=new Map(), rows=[];
+  for(const id of ids) {
+    const av=a.get(id),bv=b.get(id);
+    const dims=[...new Set([...(av?.dimensions.keys()||[]),...(bv?.dimensions.keys()||[])])].sort((x,y)=>cmp(y[0],x[0])||cmp(x,y));
+    const fields=[];
+    for(const dimension of dims){
+      const l=av?.dimensions.get(dimension),r=bv?.dimensions.get(dimension);
+      const status=!l?'added':!r?'removed':l.key!==r.key?'changed':'stable';
+      if(!matrix.has(dimension))matrix.set(dimension,{dimension,...formatKeys(dimension),...zero()});
+      matrix.get(dimension)[status]++;
+      fields.push({dimension,...formatKeys(dimension), status, before:l?.display??null, after:r?.display??null});
+    }
+    const status=!av?'added':!bv?'removed':fields.some(x=>x.status!=='stable')?'changed':'stable';
+    totals[status]++;
+    rows.push({id,name:bv?.name||av?.name||'',status,fields,beforeWarnings:av?.warnings||[],afterWarnings:bv?.warnings||[]});
+  }
+  const activity=x=>x.changed+x.added+x.removed;
+  return {beforeCount:a.size,afterCount:b.size, totals, rows,
+    dimensions:[...matrix.values()].sort((x,y)=>activity(y)-activity(x)||cmp(x.dimension,y.dimension))};
+}
+function makeReport(result) {
+  return {schema:'reveal-atlas-report/v1',beforeCount:result.beforeCount,afterCount:result.afterCount,totals:result.totals,
+    dimensions:result.dimensions, tokens:result.rows.filter(r=>r.status!=='stable'||r.beforeWarnings.length||r.afterWarnings.length)
+      .map(r=>({...r,fields:r.fields.filter(f=>f.status!=='stable')}))};
+}
+const RevealAtlas=Object.freeze({parse,snapshot,canonical,uid,compare,makeReport,MAX_BYTES,MAX_TOKENS});
+if(typeof module!=='undefined' && module.exports)module.exports=RevealAtlas;
+
+/* Entirely fictional collection, no outside media or token data. */
+function demoSnapshots() {
+  const classes=['Aster','Lupine','Iris','Clover','Indigo','Cosmos','Sage','Verbena'];
+  const orbit=['Near orbit','Outer belt','Lunar highlands','Far orbit'];
+  const light=['Ivory','Coral','Lilac','Mint'];
+  const base=Array.from({length:32},(_,i)=>({
+    id:String(101+i),name:classes[i%8]+' '+String(101+i),image:'ipfs://demo-herbarium/art-'+String(101+i)+'.png',
+    attributes:[
+      {trait_type:'Orbit',value:orbit[i%4]},
+      {trait_type:'Specimen',value:classes[i%8]},
+      {trait_type:'Light',value:light[i%4]},
+      {trait_type:'Edition',value:i%4===0?'First growth':'Second growth'},
+      {trait_type:'Signal',value:10+i%5}
+    ]
+  }));
+  const next=JSON.parse(JSON.stringify(base));
+  const trait=(i,n)=> next[i].attributes.find(x=>x.trait_type===n);
+  for(const i of [2,3,6,10,15,21,23])trait(i,'Orbit').value='Far orbit';
+  for(const i of [0,2,4,6,7,11,14,22,24])trait(i,'Light').value='Ultraviolet';
+  for(const i of [2,8,15,23,25])trait(i,'Signal').value+=3;
+  for(const i of [2,15,23])next[i].image='ipfs://demo-herbarium/reveal-'+next[i].id+'.png';
+  for(const i of [3,11,29])next[i].attributes=next[i].attributes.filter(x=>x.trait_type!=='Edition');
+  for(const i of [2,7,11,14,22])next[i].attributes.push({trait_type:'Finish',value:i%2?'Halo':'Bloom'});
+  next[18].attributes.push({trait_type:'Light',value:'Amber'});
+  next[19].attributes.push({value:'Missing trait type'});
+  next.splice(29,2);
+  next.push({id:'133',name:'Calendula 133',image:'ipfs://demo-herbarium/reveal-133.png',
+    attributes:[{trait_type:'Specimen',value:'Calendula'},{trait_type:'Orbit',value:'Outer belt'},{trait_type:'Light',value:'Amber'},{trait_type:'Signal',value:12}]});
+  next.push({id:'134',name:'Lotus 134',image:'ipfs://demo-herbarium/reveal-134.png',
+    attributes:[{trait_type:'Specimen',value:'Lotus'},{trait_type:'Orbit',value:'Far orbit'},{trait_type:'Finish',value:'Halo'}]});
+  return [JSON.stringify({tokens:base},null,2),JSON.stringify({tokens:next},null,2)];
+}
+
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const label = {changed:'Changed',added:'Added',removed:'Removed',stable:'Unchanged'};
+  const order = ['changed','added','removed','stable'];
+  const matrixLabels={changed:'Change',added:'Add',removed:'Remove',stable:'Same'};
+  const mark = {changed:'◈',added:'+',removed:'−',stable:'·'};
+  const expl = {changed:'Present in both, metadata differs',added:'Only in the after snapshot',removed:'Only in the before snapshot',stable:'Matched, no differences'};
+  const fmt = new Intl.NumberFormat('en');
+  const tokenCount = n => fmt.format(n)+' '+(n===1?'token':'tokens');
+  const initial = demoSnapshots();
+  const S = {out:null,demo:true,source:[],names:[],status:'',cell:null,limit:14,matrixLimit:10};
+  const pending = [0,0], names = ['', ''];
+  const sides = ['before','after'];
+  let announceSignal = 0;
+  function el(tag, cls, value) {
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(value!==undefined)n.textContent=value;
+    return n;
+  }
+  const b=(cls,value)=>{const n=el('button',cls,value);n.type='button';return n;};
+  const scopeVal=()=> $('scope').value;
+  function announce(value) {
+    clearTimeout(announceSignal);
+    $('notice').textContent='';
+    announceSignal=setTimeout(()=> { $('notice').textContent=value; },40);
+  }
+  function save(result,raw,fileNames,isDemo) {
+    S.out=result;S.source=raw;S.names=fileNames;S.demo=isDemo;
+    S.limit=14;S.matrixLimit=10;S.status='';S.cell=null;
+    $('query').value='';$('warningsOnly').checked=false;$('scope').value='all';
+    for(const [i,side] of sides.entries()) {
+      $(side+'Name').textContent=fileNames[i];
+      $(side+'Count').textContent=tokenCount(result[side+'Count']);
+    }
+    $('sampleBadge').textContent=isDemo?'Sample data':'Local snapshots';
+    $('export').disabled=false;
+    renderSummary();renderMatrix();renderLedger();
+    announce('Compared '+result.beforeCount+' before and '+result.afterCount+' after tokens.');
+  }
+  function setDemo(){save(RevealAtlas.compare(...initial),initial,['Herbarium · Before','Herbarium · Reveal'],true);}
+  function setStatus(n) {
+    S.status=S.status===n?'':n;S.cell=null;S.limit=14;
+    syncSummary();syncMatrix();renderLedger(true);
+  }
+  function syncSummary() {
+    for(const node of $('summary').children)node.setAttribute('aria-pressed', String(S.status===node.dataset.status));
+  }
+  function renderSummary() {
+    $('summary').replaceChildren(...order.map(s=>{
+      const btn=b('metric');btn.dataset.status=s;
+      const title=el('span','metric-name');
+      const icon=el('i','',mark[s]);icon.setAttribute('aria-hidden','true');
+      title.append(icon,label[s]);const count=el('strong','',fmt.format(S.out.totals[s]));
+      btn.append(title,count,el('small','',expl[s]));
+      btn.addEventListener('click',()=>setStatus(s));return btn;
+    }));
+    syncSummary();
+  }
+  function setCell(d,s) {
+    S.cell=S.cell?.dimension===d.dimension&&S.cell.status===s?null:{dimension:d.dimension,name:d.name,kind:d.kind,status:s};
+    S.status='';S.limit=14;syncSummary();syncMatrix();renderLedger(true);
+  }
+  function syncMatrix() {
+    for(const n of $('matrix').querySelectorAll('.mat-cell')) n.setAttribute('aria-pressed',String(S.cell?.dimension===n.dataset.dimension&&S.cell.status===n.dataset.status));
+    $('clearMatrix').hidden=!S.cell;
+  }
+  function renderMatrix() {
+    const sc=scopeVal();
+    const ds=S.out.dimensions.filter(d=>sc==='all'||d.kind===sc);
+    $('matrixCount').textContent=ds.length+' dimensions';
+    const panel=$('matrix');
+    if(!ds.length)panel.replaceChildren(el('p','empty','No metadata fields for this view.'));
+    else {
+      const root=el('div','matrix-scroll');
+      const head=el('div','matrix-grid');
+      head.append(el('div','mat-col','Dimension'));
+      for(const s of order) {
+        const c=el('div','mat-col',matrixLabels[s]);
+        c.dataset.status=s;head.append(c);
+      }
+      root.append(head);
+      for(const d of ds.slice(0,S.matrixLimit)){
+        const row=el('div','matrix-grid'), name=el('div','mat-label',d.name||'(empty key)');
+        name.append(el('small','',d.kind)); row.append(name);
+        const sum=order.reduce((n,s)=>n+d[s],0);
+        for(const s of order){
+          const count=d[s], n=b('mat-cell',fmt.format(count));
+          n.dataset.status=s;n.dataset.dimension=d.dimension;
+          n.setAttribute('aria-label',d.kind+' '+(d.name||'(empty key)')+': '+label[s].toLowerCase()+', '+tokenCount(count));
+          if(count) {
+            const meter=el('meter');meter.min=0;meter.max=sum;meter.value=count;meter.setAttribute('aria-hidden','true');n.append(meter);
+            n.addEventListener('click',()=>setCell(d,s));
+          } else n.disabled=true;
+          row.append(n);
+        }
+        root.append(row);
+      }
+      panel.replaceChildren(root);
+    }
+    $('matrixMore').hidden=ds.length<=S.matrixLimit;
+    syncMatrix();
+  }
+  function hasWarning(t) {return t.beforeWarnings.length||t.afterWarnings.length;}
+  function filtered() {
+    const q=$('query').value.toLowerCase().trim().replace(/^#/,'');
+    let converted='';
+    if(q.startsWith('0x')){try{converted=RevealAtlas.uid(q);}catch{}}
+    const warns=$('warningsOnly').checked;
+    return S.out.rows.filter(r=>(!S.status||S.status===r.status)&&(!S.cell||r.fields.some(f=>f.dimension===S.cell.dimension&&f.status===S.cell.status))&&
+      (!warns||hasWarning(r))&&(!q||r.id.includes(q)||r.id===converted||r.name.toLowerCase().includes(q))).sort((a,c)=>order.indexOf(a.status)-order.indexOf(c.status));
+  }
+  function renderLedger(talk=false) {
+    const out=filtered(), term=$('query').value.trim(), warns=$('warningsOnly').checked;
+    $('ledgerCount').textContent=tokenCount(out.length);
+    $('ledgerFilter').textContent=S.cell?S.cell.kind+' '+S.cell.name+' · '+label[S.cell.status]:S.status?label[S.status]+' tokens':'';
+    $('clearAll').hidden=!(S.status||S.cell||term||warns);
+    $('tokensMore').hidden=out.length<=S.limit;
+    drawSignature(out);
+    if(!out.length)$('tokens').replaceChildren(el('p','empty','No tokens match these filters.'));
+    else $('tokens').replaceChildren(...out.slice(0,S.limit).map(t=>{
+      const n=b('token');n.dataset.status=t.status;n.dataset.id=t.id;
+      const id=el('span','token-id','#'+t.id), title=el('span','token-name',t.name||'Unnamed token'), st=el('span','token-state',label[t.status]+' ›');
+      if(hasWarning(t)) title.append(el('small','warn','Metadata warning'));
+      n.append(id,title,st);
+      n.addEventListener('click',()=>showDetail(t));
+      return n;
+    }));
+    if(talk)announce(out.length+' matching tokens.');
+  }
+  function drawSignature(visible) {
+    const field=$('orbitTokens'), chosen=new Set(visible.map(r=>r.id));
+    const colors={changed:'#f0ce94',added:'#b0e5c8',removed:'#f0aea6',stable:'#b7a3e8'};
+    const rows=S.out.rows, count=Math.min(96,rows.length);
+    const dots=[];
+    for(let i=0;i<count;i++){
+      const r=rows[Math.floor(i*rows.length/count)];
+      const theta=2*Math.PI*i/count, ring=i%3;
+      const px=253+Math.cos(theta)*(114+ring*12), py=129+Math.sin(theta)*(58+ring*8);
+      const rotate=Math.PI/12;
+      const x=253+(px-253)*Math.cos(rotate)-(py-129)*Math.sin(rotate);
+      const y=129+(px-253)*Math.sin(rotate)+(py-129)*Math.cos(rotate);
+      const node=document.createElementNS('http://www.w3.org/2000/svg',r.status==='changed'?'rect':'circle');
+      if(r.status==='changed'){
+        node.setAttribute('x',x-2.3);node.setAttribute('y',y-2.3);node.setAttribute('width',4.6);node.setAttribute('height',4.6);
+        node.setAttribute('transform','rotate(45 '+x+' '+y+')');
+      }else{
+        node.setAttribute('cx',x);node.setAttribute('cy',y);node.setAttribute('r',r.status==='stable'?1.8:3.0);
+      }
+      node.setAttribute('fill',colors[r.status]);
+      node.setAttribute('opacity',chosen.has(r.id)?'1':'0.22');
+      dots.push(node);
+    }
+    field.replaceChildren(...dots);
+    $('mapCaption').textContent=(visible.length===rows.length?tokenCount(rows.length).toUpperCase():visible.length+' OF '+rows.length+' IN VIEW')+(rows.length>96?' · SAMPLED':' · BEFORE → AFTER');
+  }
+  function detailField(f) {
+    const row=el('div','detail-card');row.dataset.status=f.status;
+    row.append(el('span','field-status',f.kind+' '+label[f.status]),el('strong','',f.name||'(empty field name)'));
+    const vals=el('div','values');
+    for(const side of sides){
+      const d=el('div');
+      d.append(el('small','',side==='before'?'Before':'After'),el('pre','',f[side]??'Not present'));
+      vals.append(d);
+    }
+    row.append(vals);return row;
+  }
+  function showDetail(t) {
+    $('detail-title').textContent=t.name||'Unnamed token';
+    $('detailKey').textContent='TOKEN #'+t.id+' / '+label[t.status].toUpperCase();
+    const area=$('detailContents');
+    const mainFields=t.fields.filter(f=>f.status!=='stable'||S.cell?.dimension===f.dimension);
+    const unchanged=t.fields.filter(f=>f.status==='stable'&&!mainFields.includes(f));
+    const perspective=t.status==='stable'?'No compared data changed.':'Before and after values for each difference.';
+    area.replaceChildren(el('p','detail-summary',perspective));
+    for(const side of sides) {
+      const warnings=t[side+'Warnings'];
+      if(warnings.length) {
+        const ls=el('ul','warnlist');
+        for(const w of warnings)ls.append(el('li','',(side==='before'?'Before: ':'After: ')+w));
+        area.append(ls);
+      }
+    }
+    area.append(...mainFields.map(detailField));
+    if(unchanged.length) {
+      const expand=el('details','detail-card'), title=el('summary','',unchanged.length+' unchanged '+(unchanged.length===1?'field':'fields'));
+      expand.append(title,...unchanged.map(detailField));area.append(expand);
+    }
+    $('detail').scrollTop=0;$('detail').showModal();
+  }
+  function setInputs(raw,ns=['','']) {
+    for(const [i,side] of sides.entries()){
+      pending[i]++;$(side).value=raw[i];names[i]=ns[i];
+      $(side+'File').value='';$(side+'Label').textContent=names[i];
+    }
+    error('');
+  }
+  function error(msg,side) {
+    const node=$('inputError');node.hidden=!msg;node.textContent=msg;
+    for(const x of sides){$(x).removeAttribute('aria-invalid');$(x).removeAttribute('aria-describedby');}
+    if(msg&&side){$(side).setAttribute('aria-invalid','true');$(side).setAttribute('aria-describedby','inputError');}
+  }
+  for(const [i,side] of sides.entries()) {
+    $(side).addEventListener('input',()=>{pending[i]++;names[i]='';$(side+'Label').textContent='';$(side+'File').value='';error('');});
+    $(side+'File').addEventListener('change', async ev=>{
+      const f=ev.target.files[0];if(!f)return;
+      const run=++pending[i];
+      $(side).value='';names[i]='';$(side+'Label').textContent='Reading '+f.name+'…';
+      if(f.size>RevealAtlas.MAX_BYTES){$(side+'Label').textContent='';error('That file exceeds 4 MiB.',side);return;}
+      try{
+        const buf=await f.arrayBuffer();
+        const data=new TextDecoder('utf-8',{fatal:true}).decode(buf);
+        if(run!==pending[i])return;
+        $(side).value=data; names[i]=f.name;$(side+'Label').textContent=f.name;error('');
+      }catch{if(run===pending[i]){$(side+'Label').textContent='';error('That file was not readable as UTF-8 JSON.',side);}}
+    });
+  }
+  $('load').addEventListener('click',()=>{
+    setInputs(S.demo?['','']:S.source,S.demo?['','']:S.names);$('loader').showModal();$('before').focus();
+  });
+  $('fillDemo').addEventListener('click',()=>setInputs(initial,['Herbarium · Before','Herbarium · Reveal']));
+  $('demo').addEventListener('click',setDemo);
+  $('help').addEventListener('click',()=> $('guide').showModal());
+  for(const btn of document.querySelectorAll('[data-close]'))btn.addEventListener('click',()=>$(btn.dataset.close).close());
+  $('apply').addEventListener('click',()=>{
+    const raw=sides.map(x=>$(x).value);
+    try{
+      const result=RevealAtlas.compare(...raw);
+      const isDemo=raw.every((x,i)=>x===initial[i]);
+      save(result,raw,[names[0]||'Before snapshot',names[1]||'After snapshot'],isDemo);
+      $('loader').close();
+    }catch(e){
+      const side=e.message.startsWith('Before:')?'before':'after';error(e.message,side);$(side).focus();
+    }
+  });
+  $('scope').addEventListener('change',()=>{S.matrixLimit=10;if(S.cell&&scopeVal()!=='all'&&S.cell.kind!==scopeVal()){S.cell=null;S.limit=14;renderLedger(true);}renderMatrix();});
+  $('clearMatrix').addEventListener('click',()=>{S.cell=null;S.limit=14;syncMatrix();renderLedger(true);$('scope').focus();});
+  $('matrixMore').addEventListener('click',()=>{
+    const prev=S.matrixLimit;S.matrixLimit+=10;renderMatrix();
+    const row=$('matrix').querySelectorAll('.matrix-grid')[prev+1];
+    if($('matrixMore').hidden)row?.querySelector('button:not(:disabled)')?.focus();
+  });
+  $('tokensMore').addEventListener('click',()=>{const prev=S.limit;S.limit+=14;renderLedger();$('tokens').children[prev]?.focus();});
+  for(const id of ['query','warningsOnly'])$(id).addEventListener(id==='query'?'input':'change',()=>{S.limit=14;renderLedger(true);});
+  $('clearAll').addEventListener('click',()=>{S.status='';S.cell=null;S.limit=14;$('query').value='';$('warningsOnly').checked=false;syncSummary();syncMatrix();renderLedger(true);$('query').focus();});
+  $('export').addEventListener('click',()=>{
+    const data=JSON.stringify(RevealAtlas.makeReport(S.out),null,2)+'\n', url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    const a=el('a');a.href=url;a.download='Reveal-Atlas-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    announce('Full comparison report downloaded as JSON.');
+  });
+  setDemo();
+})();
+</script>
+</body>
+</html>

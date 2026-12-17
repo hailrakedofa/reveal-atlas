@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Offline NFT metadata diff for ERC-721 and ERC-1155 collections. Compare two JSON snapshots, inspect trait drift, and export a local review report.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@SCRIPT_HASH@'; style-src 'sha256-@STYLE_HASH@'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Reveal Atlas · NFT metadata diff</title>
+<style>/* @CSS@ */</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to comparison</a>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="#main"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 28 28" width="24" height="24"><path d="M14 2 25 8v12l-11 6L3 20V8Z M3 8l11 6 11-6 M14 14v12 M8 5l11 6v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Reveal<span class="brand-alt">Atlas</span><small> / 01</small></span></a>
+  <span class="local"><span aria-hidden="true"></span> OFFLINE WORKBENCH</span>
+  <button id="help" class="button ghost" type="button">How it works</button>
+</div></header>
+<main id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span aria-hidden="true">✦</span> NFT METADATA DIFF</p>
+      <h1 id="title">See what the<br><em>reveal changed.</em></h1>
+      <p class="intro">Compare two NFT metadata snapshots before a reveal or migration. Trace changes to the exact token. Nothing leaves your browser.</p>
+      <div class="hero-actions"><button id="load" type="button" class="button primary"><span aria-hidden="true">⇄</span> Load snapshots</button><button id="demo" type="button" class="button secondary">Load demo</button></div>
+    </div>
+    <div class="hero-display" aria-hidden="true">
+      <span class="display-label">FIG. 01 / CHANGE SIGNATURE</span>
+      <svg viewBox="0 0 510 256" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+        <defs>
+          <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" stroke="#ffffff" opacity=".1" fill="none"/></pattern>
+          <radialGradient id="glow"><stop stop-color="#c69cff" stop-opacity=".19"/><stop offset="1" stop-color="#c69cff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="510" height="256" fill="url(#grid)"/><ellipse cx="270" cy="130" rx="220" ry="145" fill="url(#glow)"/>
+        <g fill="none" stroke="#b9afe0" stroke-opacity=".32"><ellipse cx="253" cy="129" rx="175" ry="83" transform="rotate(-19 253 129)"/><ellipse cx="253" cy="129" rx="175" ry="83" transform="rotate(16 253 129)"/><ellipse cx="253" cy="129" rx="115" ry="68" transform="rotate(-30 253 129)"/><path d="M36 129h434M253 29v199" stroke-dasharray="3 8"/></g>
+        <g stroke="#fff3cd" stroke-width="1.2" fill="#e6c692" opacity=".95"><path d="m252 54 66 38v76l-66 38-66-38V92Z" fill="#29243b"/><path d="M252 54v76l66 38M252 130l-66 38M186 92l66 38 66-38M252 130v76" fill="none"/><path d="m252 54 66 38-66 38-66-38Z" fill="#f3ce88" opacity=".2"/></g>
+        <g id="orbitTokens"></g><circle cx="253" cy="130" r="4" fill="#c7f1d9"/>
+      </svg>
+      <span class="display-caption" id="mapCaption"><b>01</b> SNAPSHOT &nbsp; <i>→</i> &nbsp; <b>02</b> REVEAL</span>
+    </div>
+  </section>
+  <section class="source-bar" aria-label="Current comparison">
+    <div class="source-chip"><span class="mono">01</span><div><strong id="beforeName">Before snapshot</strong><small id="beforeCount"></small></div></div>
+    <span class="source-arrow" aria-hidden="true">→</span>
+    <div class="source-chip"><span class="mono">02</span><div><strong id="afterName">After snapshot</strong><small id="afterCount"></small></div></div>
+    <div class="source-end"><span id="sampleBadge">Sample data</span><button id="export" class="button secondary" type="button"><span aria-hidden="true">↓</span> Export JSON</button></div>
+  </section>
+  <p id="notice" class="visually-hidden" role="status"></p>
+  <section class="summary" aria-label="Filter by token outcome" id="summary"></section>
+  <div class="workbench">
+    <section class="panel matrix-panel" aria-labelledby="matrixHeading">
+      <div class="panel-head"><div><p class="eyebrow">01 / MAP</p><h2 id="matrixHeading">Drift matrix</h2></div><div class="panel-side"><span id="matrixCount"></span><span class="panel-dot" aria-hidden="true">✧</span></div></div>
+      <p class="panel-copy">Pick a cell to find the tokens behind it.</p>
+      <div class="matrix-toolbar"><label for="scope" class="visually-hidden">Matrix dimensions</label><select id="scope" class="field"><option value="all">Traits and fields</option><option value="Trait">Traits only</option><option value="Field">Fields only</option></select><button id="clearMatrix" type="button" class="text-button" hidden>Clear selection</button></div>
+      <div id="matrix"></div>
+      <button type="button" class="text-button more" id="matrixMore" hidden>Show more dimensions</button>
+    </section>
+    <section class="panel ledger" aria-labelledby="ledgerHeading">
+      <div class="panel-head"><div><p class="eyebrow">02 / TRACE</p><h2 id="ledgerHeading">Token ledger</h2></div><span id="ledgerCount" class="panel-side"></span></div>
+      <label class="visually-hidden" for="query">Find token ID or name</label>
+      <input id="query" class="field search" type="search" placeholder="Find token ID or name" autocomplete="off">
+      <div class="filter-line"><label class="check"><input id="warningsOnly" type="checkbox"> Warnings only</label><button type="button" id="clearAll" class="text-button" hidden>Reset filters</button></div>
+      <p id="ledgerFilter" class="applied"></p>
+      <div id="tokens" class="tokens"></div>
+      <button id="tokensMore" type="button" class="text-button more" hidden>Show more tokens</button>
+    </section>
+  </div>
+  <footer class="foot"><span>REVEAL ATLAS 1.0 &nbsp; / &nbsp; LOCAL BY DESIGN</span><span>No wallet · No media requests · No chain verification</span></footer>
+</main>
+<dialog id="loader" aria-labelledby="loader-title">
+  <div class="dialog-head"><div><span class="eyebrow">SNAPSHOT INPUT</span><h2 id="loader-title">Compare your snapshots</h2></div><button type="button" class="button ghost close" data-close="loader" aria-label="Close snapshot editor">×</button></div>
+  <p>Choose a JSON file or paste JSON for each side. Token IDs can be decimal or <code>0x</code>-prefixed hexadecimal. Maximum: 2,000 tokens and 4 MiB per snapshot.</p>
+  <div class="input-pair">
+    <section><label for="before">Before JSON</label><input class="file" id="beforeFile" type="file" accept=".json,application/json" aria-label="Choose before JSON file"><textarea id="before" placeholder='[{"id":"1","name":"Specimen #1","attributes":[]}]' spellcheck="false"></textarea><small id="beforeLabel"></small></section>
+    <section><label for="after">After JSON</label><input class="file" id="afterFile" type="file" accept=".json,application/json" aria-label="Choose after JSON file"><textarea id="after" placeholder='[{"id":"1","name":"Revealed #1","attributes":[]}]' spellcheck="false"></textarea><small id="afterLabel"></small></section>
+  </div>
+  <p id="inputError" class="input-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="fillDemo" type="button" class="button secondary">Use demo JSON</button><button id="apply" type="button" class="button primary">Compare snapshots</button></div>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-head"><div><span id="detailKey" class="eyebrow"></span><h2 id="detail-title">Token comparison</h2></div><button type="button" class="button ghost close" data-close="detail" aria-label="Close token details">×</button></div>
+  <div id="detailContents"></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="dialog-head"><div><span class="eyebrow">FIELD GUIDE</span><h2 id="guide-title">How Reveal Atlas compares</h2></div><button type="button" class="button ghost close" data-close="guide" aria-label="Close field guide">×</button></div>
+  <p>Supply two JSON snapshots of the <strong>same collection</strong>. IDs are matched exactly as uint256 integers. You can use an array of objects containing <code>id</code> or <code>tokenId</code>, wrap that array in <code>{"tokens":[…]}</code>, or use an object keyed by token ID.</p>
+  <p>The <strong>Drift matrix</strong> groups property and trait changes. Reordering named traits or JSON keys is not a change; values, types and repeated trait entries are compared. Duplicate token IDs and duplicate JSON keys stop comparison.</p>
+  <p>ERC‑721 metadata describes <code>name</code>, <code>description</code> and <code>image</code> in an optional metadata extension. ERC‑1155 has its own URI and metadata schema, with <code>{id}</code> substitution if applicable. <code>attributes</code> is treated as a marketplace convention, not an ERC requirement. URI strings are compared, never resolved. This is not schema certification or on-chain verification.</p>
+  <p><strong>Export JSON</strong> creates a full change report containing token names, metadata values and warning details. Review it before sharing; the app never sends the report.</p>
+</dialog>
+<script>/* @JS@ */</script>
+</body>
+</html>
